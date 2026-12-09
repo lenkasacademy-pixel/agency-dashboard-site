@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agency Control Room</title>
+<meta name="claude:search" content="An ads control room for a marketing agency, showing spend, results, cost per result, prepaid balance and alerts for each client ad account. A left rail switches between all clients and one tab per client, with daily spend charts and a funnel. Similar to an Ads Manager overview or a client reporting dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --plane:#eef3f0; --surface:#ffffff; --surface-2:#f6faf8; --sunk:#e8efeb;
+  --ink:#0d1712; --ink-2:#4d5b54; --ink-3:#87948c;
+  --hair:#dce5e0; --rule:#c3cfc9;
+  --brand:#0b4f35; --brand-ink:#ffffff; --brand-soft:#e2eee8;
+  --accent:#12885e;
+  --good:#0f7a4f; --good-bg:#e2f1e9;
+  --warn:#8a5b00; --warn-bg:#f7ecd6;
+  --crit:#a8291f; --crit-bg:#f7e2e0;
+  --sero:#8a4a24; --sero-bg:#f7e7db;
+  --idle:#6a7873; --idle-bg:#e9eeeb;
+  --shadow:0 1px 2px rgba(13,23,18,.05), 0 10px 30px -22px rgba(13,23,18,.5);
+  /* client series — validated adjacent, both modes: worst CVD ΔE 16.0, normal 19.7 */
+  --c1:#eb6834; --c2:#2a78d6; --c3:#eda100; --c4:#4a3aa7; --c5:#e87ba4; --c6:#1a9e9a; --c7:#7a8f1c; --c8:#9b5a2a; --c9:#5c6f87; --c10:#b0399a; --c11:#3f9c35; --c12:#c9453b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --plane:#080c0a; --surface:#111815; --surface-2:#161e1a; --sunk:#0d1310;
+    --ink:#eef4f0; --ink-2:#a1afa8; --ink-3:#75837c;
+    --hair:#1f2823; --rule:#313a35;
+    --brand:#7fe3b0; --brand-ink:#06130d; --brand-soft:#13251d;
+    --accent:#5fd3a0;
+    --good:#59d59b; --good-bg:#122a20;
+    --warn:#e0ab48; --warn-bg:#2a2213;
+    --crit:#ee7f72; --crit-bg:#2d1815;
+    --sero:#e09a6a; --sero-bg:#2b1e14;
+    --idle:#7e8c85; --idle-bg:#1a211d;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 30px -22px rgba(0,0,0,1);
+    --c1:#d95926; --c2:#3987e5; --c3:#c98500; --c4:#9085e9; --c5:#d55181; --c6:#3cc4bf; --c7:#a6bd3a; --c8:#c98652; --c9:#8ea3bd; --c10:#d46cc0; --c11:#6cc861; --c12:#e8766c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#080c0a; --surface:#111815; --surface-2:#161e1a; --sunk:#0d1310;
+  --ink:#eef4f0; --ink-2:#a1afa8; --ink-3:#75837c;
+  --hair:#1f2823; --rule:#313a35;
+  --brand:#7fe3b0; --brand-ink:#06130d; --brand-soft:#13251d;
+  --accent:#5fd3a0;
+  --good:#59d59b; --good-bg:#122a20;
+  --warn:#e0ab48; --warn-bg:#2a2213;
+  --crit:#ee7f72; --crit-bg:#2d1815;
+  --sero:#e09a6a; --sero-bg:#2b1e14;
+  --idle:#7e8c85; --idle-bg:#1a211d;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 30px -22px rgba(0,0,0,1);
+  --c1:#d95926; --c2:#3987e5; --c3:#c98500; --c4:#9085e9; --c5:#d55181; --c6:#3cc4bf; --c7:#a6bd3a; --c8:#c98652; --c9:#8ea3bd; --c10:#d46cc0; --c11:#6cc861; --c12:#e8766c;
+}
+
+*{box-sizing:border-box}
+body{margin:0; background:var(--plane); color:var(--ink);
+  font:400 15px/1.5 "IBM Plex Sans", system-ui, -apple-system, sans-serif; -webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono", ui-monospace, monospace; font-variant-numeric:tabular-nums}
+.wrap{max-width:1200px; margin:0 auto; padding:34px 22px 90px}
+
+/* ---------- masthead ---------- */
+.mast{display:flex; flex-wrap:wrap; gap:18px 26px; align-items:flex-end; justify-content:space-between;
+      padding-bottom:18px; border-bottom:2px solid var(--rule)}
+.eyebrow{font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+h1{font-family:"Instrument Serif", Georgia, serif; font-weight:400; font-size:44px; line-height:1.02;
+   margin:6px 0 0; letter-spacing:-.01em; text-wrap:balance}
+h1 em{font-style:italic; color:var(--accent)}
+.mast-r{display:flex; flex-direction:column; align-items:flex-end; gap:10px}
+.ranges{display:flex; border:1px solid var(--rule); border-radius:8px; overflow:hidden; background:var(--surface)}
+.ranges button{font:500 12.5px/1 "IBM Plex Sans",sans-serif; color:var(--ink-2); background:none; border:0;
+  border-right:1px solid var(--hair); padding:9px 13px; cursor:pointer}
+.ranges button:last-child{border-right:0}
+.ranges button:hover{background:var(--surface-2); color:var(--ink)}
+.ranges button[aria-pressed="true"]{background:var(--brand); color:var(--brand-ink)}
+.stamp{display:flex; align-items:center; gap:9px; font-size:12px; color:var(--ink-3); text-align:right}
+.stamp .sd{width:6px;height:6px;border-radius:50%;background:var(--good);flex:0 0 auto}
+.stamp .sd.stale{background:var(--warn)}
+
+/* ---------- money band ---------- */
+.band{margin:24px 0 0; background:var(--surface); border:1px solid var(--hair); border-radius:14px;
+      box-shadow:var(--shadow); overflow:hidden}
+.band-top{display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:1px; background:var(--hair)}
+.band-top > div{background:var(--surface); padding:20px 22px}
+.band-top .invoice{background:var(--brand); color:var(--brand-ink)}
+.k{font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-3)}
+.invoice .k{color:var(--brand-ink); opacity:.72}
+.v{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; font-weight:500;
+   font-size:27px; margin-top:5px; letter-spacing:-.02em}
+.invoice .v{font-size:34px; font-weight:600}
+.v small{font-size:13px; font-weight:400; color:var(--ink-3); margin-left:6px; letter-spacing:0}
+.invoice .v small{color:var(--brand-ink); opacity:.7}
+.band-btm{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--hair)}
+.band-btm > div{background:var(--surface-2); padding:14px 22px}
+.band-btm .v{font-size:19px}
+
+/* ---------- layout ---------- */
+.cols{display:grid; grid-template-columns:246px minmax(0,1fr); gap:26px; margin-top:34px; align-items:start}
+.rail{position:sticky; top:18px; display:flex; flex-direction:column; gap:3px}
+.rail-h{font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.13em;
+        text-transform:uppercase; color:var(--ink-3); padding:0 0 8px 2px}
+.tab{display:block; width:100%; text-align:left; background:none; border:0; border-radius:9px;
+     padding:9px 11px; cursor:pointer; color:var(--ink-2); font:inherit; border-left:3px solid transparent}
+.tab:hover{background:var(--surface-2); color:var(--ink)}
+.tab[aria-pressed="true"]{background:var(--surface); border-left-color:var(--brand); color:var(--ink); box-shadow:var(--shadow)}
+.tab .t{font-size:13.5px; font-weight:500; display:block; line-height:1.3}
+.tab .s{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--ink-3);
+        display:flex; gap:7px; align-items:center; margin-top:3px}
+.tab .s .flag{color:var(--crit); font-weight:600}
+.tab .s .ok{color:var(--good)}
+.bar{height:3px; border-radius:2px; background:var(--sunk); margin-top:7px; overflow:hidden}
+.bar i{display:block; height:100%; border-radius:2px; background:var(--brand)}
+
+.sheet{min-width:0; display:flex; flex-direction:column; gap:26px}
+.card{background:var(--surface); border:1px solid var(--hair); border-radius:14px; box-shadow:var(--shadow); overflow:hidden}
+.card-h{display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; justify-content:space-between;
+        padding:16px 20px 12px; border-bottom:1px solid var(--hair)}
+.card-h h3{font-family:"Instrument Serif",Georgia,serif; font-weight:400; font-size:21px; margin:0; letter-spacing:-.01em}
+.card-h .note{font-size:12px; color:var(--ink-3)}
+.strip{display:flex; flex-wrap:wrap; gap:2px; background:var(--hair); border-bottom:1px solid var(--hair)}
+.strip > div{flex:1 1 118px; background:var(--surface-2); padding:11px 20px}
+.strip .v{font-size:16px}
+.foot{padding:11px 20px; font-size:12px; color:var(--ink-3); border-top:1px solid var(--hair); background:var(--surface-2)}
+
+/* ---------- tables ---------- */
+.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.scroll.tight table{min-width:520px}
+.scroll.tight th:first-child,.scroll.tight td:first-child{min-width:130px}
+table{width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px}
+th,td{padding:9px 14px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--hair)}
+th:first-child, td:first-child{text-align:left; white-space:normal; min-width:190px}
+thead th{font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:500; background:var(--surface-2)}
+tbody tr:hover td{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+tr.go{cursor:pointer}
+td.num{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums}
+tr.dead td{color:var(--ink-3)}
+td .sub{display:block; font-size:11.5px; color:var(--ink-3); font-weight:400}
+.pill{display:inline-block; font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.07em;
+      text-transform:uppercase; padding:2.5px 7px; border-radius:5px; font-weight:500; white-space:nowrap}
+.pill.live{background:var(--good-bg); color:var(--good)}
+.pill.off{background:var(--idle-bg); color:var(--idle)}
+.pill.iss{background:var(--warn-bg); color:var(--warn)}
+.pill.bad{background:var(--crit-bg); color:var(--crit)}
+.up{color:var(--crit); font-weight:600}
+.down{color:var(--good); font-weight:600}
+.flat{color:var(--ink-3)}
+
+/* ---------- findings ---------- */
+.find{display:flex; gap:13px; padding:15px 20px; border-bottom:1px solid var(--hair); align-items:flex-start}
+.find:last-child{border-bottom:0}
+.find .ico{flex:0 0 auto; width:19px; height:19px; margin-top:2px}
+.find.critical .ico{color:var(--crit)} .find.serious .ico{color:var(--sero)}
+.find.warning  .ico{color:var(--warn)} .find.good    .ico{color:var(--good)}
+.find .body{min-width:0; flex:1}
+.find .t{font-weight:600; font-size:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.find .d{color:var(--ink-2); font-size:13.5px; margin-top:5px; line-height:1.6}
+.find .fix{color:var(--ink-2); font-size:13px; margin-top:7px; padding-left:11px; border-left:2px solid var(--hair)}
+.find .fix b{color:var(--ink); font-weight:600}
+.tag{font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.09em; text-transform:uppercase;
+     padding:2.5px 7px; border-radius:5px; font-weight:500}
+.critical .tag{background:var(--crit-bg); color:var(--crit)}
+.serious  .tag{background:var(--sero-bg); color:var(--sero)}
+.warning  .tag{background:var(--warn-bg); color:var(--warn)}
+.good     .tag{background:var(--good-bg); color:var(--good)}
+.who{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--ink-3); display:inline-flex; align-items:center; gap:5px}
+.dot{width:7px; height:7px; border-radius:50%; display:inline-block; flex:0 0 auto}
+
+/* ---------- plots ---------- */
+.plots{position:relative; background:var(--surface); padding:14px 20px 6px}
+.plots .frame{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.plots svg{display:block; width:100%; min-width:470px; height:auto}
+.gr{stroke:var(--hair); stroke-width:1}
+.ln{fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.ar{opacity:.10}
+.tk{fill:var(--ink-3); font-size:10px; font-family:"IBM Plex Mono",monospace}
+.hr{stroke:var(--rule); stroke-width:1; visibility:hidden}
+.plots.on .hr{visibility:visible}
+.tip{position:absolute; z-index:3; pointer-events:none; opacity:0; transform:translate(-50%,-100%);
+  background:var(--surface); border:1px solid var(--rule); border-radius:9px; box-shadow:var(--shadow);
+  padding:8px 11px; font-size:12px; white-space:nowrap; transition:opacity .08s linear}
+.plots.on .tip{opacity:1}
+.tip .d{font-weight:600; margin-bottom:4px}
+.tip .r{display:flex; justify-content:space-between; gap:14px; color:var(--ink-2); align-items:center}
+.tip .r span:last-child{font-family:"IBM Plex Mono",monospace; color:var(--ink)}
+.panel{background:var(--surface); padding:12px 20px 6px}
+.panel + .panel{border-top:1px solid var(--hair)}
+.panel .cap{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+  gap:4px 14px; margin-bottom:2px}
+.panel .cap b{font-weight:600; font-size:13px}
+.panel .cap .hint{font-size:12px; color:var(--ink-3); font-family:"IBM Plex Mono",monospace}
+.fstrip{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:2px; background:var(--hair)}
+.fstrip > div{background:var(--surface-2); padding:12px 16px; display:flex; flex-direction:column}
+.fstrip .k{font-size:10px; letter-spacing:.1em; min-height:2.4em}
+.fstrip .v{font-size:20px; margin-top:4px}
+.fstrip .cv{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--ink-3); margin-top:4px}
+.fstrip .cv b{color:var(--ink-2); font-weight:500}
+.fstrip .zero .v{color:var(--crit)}
+.keys{display:flex; flex-wrap:wrap; gap:6px 16px; padding:4px 20px 14px; font-size:12.5px; color:var(--ink-2)}
+.keys button{display:flex; align-items:center; gap:6px; background:none; border:0; padding:0; font:inherit;
+  color:inherit; cursor:pointer; font-family:"IBM Plex Mono",monospace; font-size:11.5px}
+.keys button[aria-pressed="false"]{opacity:.35}
+.readout{padding:14px 20px; font-size:13.5px; line-height:1.62; color:var(--ink-2); border-top:1px solid var(--hair)}
+.readout b{color:var(--ink); font-weight:600}
+.readout .mo{font-family:"IBM Plex Mono",monospace}
+details{border-top:1px solid var(--hair)}
+details summary{cursor:pointer; list-style:none; padding:11px 20px; font-size:12.5px; color:var(--ink-3);
+  font-family:"IBM Plex Mono",monospace}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ "}
+details[open] summary::before{content:"▾ "}
+.state{padding:22px 20px; font-size:13.5px; color:var(--ink-2)}
+
+footer{margin-top:44px; padding-top:16px; border-top:1px solid var(--hair); font-size:12px; color:var(--ink-3);
+  display:flex; flex-wrap:wrap; gap:6px 18px; justify-content:space-between}
+code{font-family:"IBM Plex Mono",monospace; background:var(--sunk); padding:1.5px 5px; border-radius:4px; font-size:11.5px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:5px}
+
+@media print{
+  body{background:#fff}
+  .wrap{max-width:none; padding:0}
+  .rail{display:none}
+  .cols{display:block}
+  .card,.band{box-shadow:none; break-inside:avoid}
+  table{min-width:0; font-size:10.5pt}
+}
+@media (max-width:900px){
+  .wrap{padding:22px 14px 70px}
+  h1{font-size:32px}
+  .band-top{grid-template-columns:1fr}
+  .band-btm{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:1fr; gap:18px}
+  .rail{position:static; flex-direction:row; overflow-x:auto; gap:8px; padding-bottom:6px; scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rail-h{display:none}
+  .tab{width:auto; min-width:172px; flex:0 0 auto; border:1px solid var(--hair); border-left-width:3px}
+  .mast-r{align-items:flex-start; width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1>Control <em>Room</em></h1>
+    </div>
+    <div class="mast-r">
+      <div class="ranges" id="ranges" role="group" aria-label="Trend window"></div>
+      <div class="stamp"><span class="sd" id="sd"></span><span id="stamp"></span></div>
+    </div>
+  </header>
+
+  <section class="band" id="band" aria-label="Headline figures"></section>
+
+  <div class="cols">
+    <nav class="rail" id="rail" aria-label="Clients"><div class="rail-h">Clients</div></nav>
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <footer>
+    <span id="footL"></span>
+    <span id="footR"></span>
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+const D = window.AGENCY_DATA;
+const SLOT = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8","--c9","--c10","--c11","--c12"];
+const SPEND=1, IMP=2, REACH=3, CLK=4;
+
+/* ---------- formatting ---------- */
+const inr  = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const inr2 = n => "₹" + n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num  = n => Math.round(n).toLocaleString("en-IN");
+const pct  = n => n.toFixed(2) + "%";
+const compact = n => n>=1e7 ? (n/1e7).toFixed(2)+" cr" : n>=1e5 ? (n/1e5).toFixed(2)+" L" : num(n);
+const dayMs = 864e5;
+const iso   = d => d.toISOString().slice(0,10);
+const parse = s => new Date(s + "T00:00:00Z");
+const shortDate = s => parse(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+const esc = s => String(s).replace(/[&<>"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+/* ---------- windows ---------- */
+const THROUGH = D.through || D.clients.flatMap(c=>c.daily.map(r=>r[0])).sort().pop();
+const END = parse(THROUGH);
+function between(daily, fromAgo, toAgo){
+  const from = iso(new Date(END - fromAgo*dayMs)), to = iso(new Date(END - toAgo*dayMs));
+  return daily.filter(r => r[0] >= from && r[0] <= to);
+}
+function agg(rows){
+  const t = rows.reduce((a,r)=>({sp:a.sp+r[SPEND],im:a.im+r[IMP],re:a.re+r[REACH],cl:a.cl+r[CLK]}),{sp:0,im:0,re:0,cl:0});
+  return {spend:t.sp, imp:t.im, reach:t.re, clicks:t.cl, days:rows.length,
+          cpm:t.im? t.sp/t.im*1000:null, ctr:t.im? t.cl/t.im*100:null,
+          cpc:t.cl? t.sp/t.cl:null, freq:t.re? t.im/t.re:null};
+}
+const cpr = w => w.results ? w.spend / w.results : null;
+
+/* A client's headline result is the one its biggest *earning* campaign produces —
+   picking purely by spend hides accounts whose top spender converts nothing. */
+function primary(c){
+  const bySpend = (a,b)=>(b.d7.spend-a.d7.spend)||(b.d30.spend-a.d30.spend);
+  const earning = c.campaigns.filter(x=>x.d7.results>0 || x.d30.results>0);
+  const live    = c.campaigns.filter(x=>x.d7.spend>0);
+  const pick = (earning.length?earning:(live.length?live:c.campaigns)).slice().sort(bySpend)[0];
+  const label = pick ? pick.result_label : "Results";
+  const roll = k => c.campaigns.filter(x=>x.result_label===label)
+      .reduce((a,x)=>({spend:a.spend+x[k].spend, results:a.results+x[k].results}),{spend:0,results:0});
+  return {label, d7:roll("d7"), d30:roll("d30")};
+}
+D.clients.forEach((c,i)=>{
+  c.color=SLOT[i%SLOT.length];
+  c.w7=agg(between(c.daily,6,0)); c.wPrev=agg(between(c.daily,27,7)); c.w30=agg(between(c.daily,29,0));
+  c.span=c.daily.length; c.prim=primary(c);
+});
+const AGG7 = {spend:D.clients.reduce((a,c)=>a+c.w7.spend,0),
+              imp:D.clients.reduce((a,c)=>a+c.w7.imp,0),
+              clicks:D.clients.reduce((a,c)=>a+c.w7.clicks,0),
+              prev:D.clients.reduce((a,c)=>a+c.wPrev.spend/3,0)};
+
+/* ---------- findings ---------- */
+const TH = {spend_no_result_min:500, cpr_blowout_ratio:1.35, cpr_blowout_min_spend:1000,
+            cpr_win_ratio:0.8, spend_collapse_ratio:0.65, cpm_spike_ratio:1.25,
+            ctr_decay_ratio:0.75, frequency_high:3.0, dark_days:2, balance_low_days:3};
+const RANK = {critical:0, serious:1, warning:2, good:3};
+const NON_CONVERSION = new Set(["Reach","Impressions","Link clicks","Post engagement"]);
+/* Custom pixel events ("HContacted") are proper names — only reshape ordinary labels. */
+const plainLabel = s => /^[A-Z][a-z]+(?: [a-z]+)*$/.test(s);
+const low = s => plainLabel(s) ? s.toLowerCase() : s;
+const SINGULAR = {"Phone calls placed":"call", "Registrations completed":"registration",
+  "In-app registrations completed":"registration", "Mobile app installs":"install",
+  "App installs":"install", "Website leads":"lead", "Quiz leads":"lead", "Leads":"lead",
+  "Leads (form)":"lead", "Adds to cart":"add to cart", "Checkouts started":"checkout",
+  "Purchases":"purchase", "Link clicks":"link click", "Landing page views":"landing page view",
+  "Content views":"content view", "Messaging conversations started":"conversation"};
+const one = s => SINGULAR[s] || (plainLabel(s) ? s.toLowerCase().replace(/s$/,"") : s);
+
+function buildFindings(){
+  const A=[]; const add=(sev,c,title,detail,fix)=>A.push({sev,client:c,title,detail,fix});
+  D.clients.forEach(c=>{
+    const has = c.span>=14;
+    if (has && c.wPrev.spend>0){
+      const p7=c.w7.spend/7, pp=c.wPrev.spend/21;
+      if (p7 < pp*TH.spend_collapse_ratio && pp>500)
+        add("warning",c,"Spend has dropped off",
+          `Averaging ${inr(p7)}/day this week against ${inr(pp)}/day over the previous three weeks — down ${Math.round((1-p7/pp)*100)}%.`,
+          "If this wasn't deliberate, check for budget exhaustion, a paused winner, or a payment issue.");
+      if (c.w7.cpm && c.wPrev.cpm && c.w7.cpm > c.wPrev.cpm*TH.cpm_spike_ratio)
+        add("serious",c,"Delivery is getting more expensive",
+          `CPM is ${inr2(c.w7.cpm)} this week versus ${inr2(c.wPrev.cpm)} before — up ${Math.round((c.w7.cpm/c.wPrev.cpm-1)*100)}%.`,
+          "Usually auction pressure or a narrowing audience. Widen targeting or refresh creative before raising budget.");
+      if (c.w7.ctr && c.wPrev.ctr && c.w7.ctr < c.wPrev.ctr*TH.ctr_decay_ratio)
+        add("warning",c,"Click-through is fading",
+          `CTR is ${pct(c.w7.ctr)} this week against ${pct(c.wPrev.ctr)} before — down ${Math.round((1-c.w7.ctr/c.wPrev.ctr)*100)}%.`,
+          "Classic creative fatigue. Rotate in new hooks rather than waiting for cost per result to follow it down.");
+      if (c.w7.freq && c.w7.freq>=TH.frequency_high)
+        add("warning",c,"Audience is seeing the ads a lot",
+          `Roughly ${c.w7.freq.toFixed(1)}× per person over the last 7 days.`,
+          "Expand the audience or cap frequency — repeat impressions on a saturated pool get expensive fast.");
+    }
+    { const i=balInfo(c);
+      if (i.av!=null && i.days!=null && i.days<TH.balance_low_days)
+        add(i.days<1?"critical":"serious",c,"Balance is running out",
+          `${inr(i.av)} left in the prepaid balance — about ${i.days<1?"less than a day":Math.floor(i.days)+" day"+(Math.floor(i.days)===1?"":"s")} at ${inr(i.perDay)}/day.`,
+          "Ask the client to add funds now, or ads stop when it hits zero.");
+    }
+    const tail=c.daily.slice(-TH.dark_days);
+    if (tail.length===TH.dark_days && tail.every(r=>r[SPEND]<1) && c.wPrev.spend>0)
+      add("critical",c,"Account has gone dark",
+        `No meaningful spend since ${shortDate(c.daily.filter(r=>r[SPEND]>=1).slice(-1)[0][0])}.`,
+        "Check billing and campaign status — a stopped account is invisible to the client until they ask.");
+
+    const liveC=c.campaigns.filter(x=>x.d7.spend>0);
+    const best=liveC.filter(x=>x.status==="ACTIVE").map(x=>({x,v:cpr(x.d7)}))
+                    .filter(o=>o.v!==null&&o.v>0).sort((a,b)=>a.v-b.v)[0];
+    c.campaigns.forEach(x=>{
+      const c7=cpr(x.d7), c30=cpr(x.d30), conv=!NON_CONVERSION.has(x.result_label);
+      if (conv && x.d7.spend>=TH.spend_no_result_min && x.d7.results===0)
+        /* Telling you to pause something already paused is stale advice — the money
+           still matters, but the action is different. */
+        add(x.status==="ACTIVE"?"critical":"warning", c,
+          x.status==="ACTIVE"?"Spending with nothing to show":"Spent with nothing to show, now paused",
+          `“${x.name}” burned ${inr(x.d7.spend)} in 7 days for zero ${low(x.result_label)}` +
+          (x.d7.impressions?`, off ${num(x.d7.impressions)} impressions at ${inr2(x.d7.spend/x.d7.impressions*1000)} CPM.`:"."),
+          x.status==="ACTIVE"
+            ? "Pause it or fix the conversion event — this is the clearest money leak on the board."
+            : "Already stopped, so nothing is bleeding now. Confirm the conversion event actually fires before relaunching it.");
+      if (conv && x.status==="ACTIVE" && c7 && c30 && x.d7.spend>=TH.cpr_blowout_min_spend && c7>c30*TH.cpr_blowout_ratio)
+        add(c7>c30*1.8?"critical":"serious",c,"Cost per result is climbing",
+          `“${x.name}” is at ${inr2(c7)} per ${one(x.result_label)} this week, against ${inr2(c30)} over 30 days — ${Math.round((c7/c30-1)*100)}% worse.`,
+          `On ${inr(x.d7.spend)} of spend this week, that gap is costing about ${inr(x.d7.spend - x.d7.results*c30)}.`);
+      if (x.status==="ACTIVE" && x.d7.spend<1)
+        add("warning",c,"Live campaign isn't delivering",
+          `“${x.name}” is set ACTIVE but has spent nothing in the last 7 days.`,
+          "Usually a zero budget, a schedule that has ended, rejected ads, or an audience too small to enter the auction.");
+      if (conv && x.status==="ACTIVE" && best && c7 && x!==best.x && c7>best.v*2 && x.d7.spend>=1000)
+        add("serious",c,"A cheaper route is already running",
+          `“${x.name}” costs ${inr2(c7)} per result while “${best.x.name}” in the same account does it for ${inr2(best.v)} — ${(c7/best.v).toFixed(1)}× cheaper.`,
+          `Shifting this week's ${inr(x.d7.spend)} across at the better rate would be worth roughly ${Math.round(x.d7.spend/best.v - x.d7.results)} extra results.`);
+      if (conv && x.status==="ACTIVE" && c7 && c30 && x.d7.spend>=250 && c7<c30*TH.cpr_win_ratio && x.d7.results>=5)
+        add("good",c,"This one is working",
+          `“${x.name}” is down to ${inr2(c7)} per ${one(x.result_label)} this week from ${inr2(c30)} over the month — ${Math.round((1-c7/c30)*100)}% better.`,
+          "Worth more budget while the rate holds.");
+    });
+  });
+  const cands=D.clients.flatMap(c=>c.campaigns
+      .filter(x=>x.d7.results>=10 && cpr(x.d7) && !NON_CONVERSION.has(x.result_label))
+      .map(x=>({c,x,v:cpr(x.d7)})));
+  cands.sort((a,b)=>a.v-b.v);
+  const cheap=cands.find(o=>o.x.status==="ACTIVE");
+  if (cheap && cheap.x.d7.spend < cheap.c.w7.spend*0.25 && cheap.c.w7.spend>0)
+    A.push({sev:"good",client:cheap.c,title:"Cheapest result in the agency is barely funded",
+      detail:`“${cheap.x.name}” is producing ${low(cheap.x.result_label)} at ${inr2(cheap.v)} — the best rate across all ${D.clients.length} accounts — on only ${inr(cheap.x.d7.spend)} this week.`,
+      fix:"Scale it deliberately and watch whether the rate survives the extra volume."});
+  A.sort((a,b)=>RANK[a.sev]-RANK[b.sev] || a.client.name.localeCompare(b.client.name));
+  return A;
+}
+const FIND = buildFindings();
+const findFor = c => c ? FIND.filter(f=>f.client===c) : FIND;
+const urgent  = c => findFor(c).filter(f=>f.sev==="critical"||f.sev==="serious");
+
+const ICON={
+ critical:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M10 6v4.6M10 13.6v.1"/></svg>',
+ serious :'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.9 18 16.6H2z"/><path d="M10 8v3.4M10 14.1v.1"/></svg>',
+ warning :'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M10 6.2v4.4M10 13.6v.1"/></svg>',
+ good    :'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.6"/><path d="m6.6 10.2 2.3 2.3 4.5-4.8"/></svg>'};
+
+function findingsCard(list, {showClient=true, title="Needs attention"}={}){
+  const n=list.reduce((m,f)=>(m[f.sev]=(m[f.sev]||0)+1,m),{});
+  const note=["critical","serious","warning"].filter(s=>n[s]).map(s=>`${n[s]} ${s}`).join(" · ") || "nothing outstanding";
+  return `<section class="card">
+    <div class="card-h"><h3>${esc(title)}</h3><span class="note">${esc(note)}</span></div>
+    ${list.length ? list.map(f=>`
+      <div class="find ${f.sev}">
+        <div class="ico">${ICON[f.sev]}</div>
+        <div class="body">
+          <div class="t"><span class="tag">${f.sev}</span>${esc(f.title)}${showClient?`<span class="who"><i class="dot" style="background:var(${f.client.color})"></i>${esc(f.client.name)}</span>`:""}</div>
+          <div class="d">${esc(f.detail)}</div>
+          <div class="fix"><b>What to do:</b> ${esc(f.fix)}</div>
+        </div>
+      </div>`).join("")
+      : `<div class="state">Nothing flagged — delivery is steady and no cost per result has slipped past its threshold.</div>`}
+  </section>`;
+}
+
+/* ---------- plot ---------- */
+let RANGE=30, SMOOTH=true;
+const hidden=new Set();
+const niceMax=v=>{const m=Math.pow(10,Math.floor(Math.log10(v)));return Math.ceil(v/m*2)/2*m;};
+
+function drawPlot(root, clients){
+  const dates=[]; for(let i=RANGE-1;i>=0;i--) dates.push(iso(new Date(END-i*dayMs)));
+  const series=clients.map(c=>{
+    const m=new Map(c.daily.map(r=>[r[0],r[SPEND]]));
+    const start=c.daily.length?c.daily[0][0]:null;
+    const raw=dates.map(d=>(start&&d<start)?null:(m.get(d)??0));
+    const vals=SMOOTH?raw.map((_,i)=>{const w=raw.slice(Math.max(0,i-6),i+1).filter(v=>v!==null);
+      return w.length?w.reduce((a,b)=>a+b,0)/w.length:null;}):raw;
+    return {name:c.name,color:c.color,vals,raw,hidden:hidden.has(c.name)&&clients.length>1};
+  });
+  const vis=series.filter(s=>!s.hidden);
+  const nice=niceMax(Math.max(1,...vis.flatMap(s=>s.vals.filter(v=>v!==null))));
+  const W=1000,H=270,L=56,R=12,T=10,B=26,iw=W-L-R,ih=H-T-B;
+  const x=i=>L+(dates.length<2?iw/2:i*iw/(dates.length-1)), y=v=>T+ih-(v/nice)*ih;
+
+  let g="";
+  for(let i=0;i<=4;i++){const v=nice*i/4,yy=y(v);
+    g+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/>`+
+       `<text class="tk" x="${L-8}" y="${yy+3.5}" text-anchor="end">${v>=1000?"₹"+(v/1000).toFixed(v>=10000?0:1)+"k":inr(v)}</text>`;}
+  const step=Math.max(1,Math.round(dates.length/6));
+  const xl=dates.map((d,i)=>(i%step===0||i===dates.length-1)
+    ?`<text class="tk" x="${x(i)}" y="${H-8}" text-anchor="middle">${shortDate(d)}</text>`:"").join("");
+
+  const marks=vis.map(s=>{
+    let d="",pen=false,first=null,last=null;
+    s.vals.forEach((v,i)=>{ if(v===null){pen=false;return;}
+      if(first===null)first=i; last=i;
+      d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)+" "; pen=true;});
+    if(!d) return "";
+    const area = vis.length===1 && first!==null
+      ? `<path class="ar" fill="var(${s.color})" d="${d}L${x(last).toFixed(1)} ${T+ih}L${x(first).toFixed(1)} ${T+ih}Z"/>` : "";
+    return area+`<path class="ln" stroke="var(${s.color})" d="${d}"/>`;
+  }).join("");
+
+  root.innerHTML=`<div class="frame"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily spend">
+      ${g}<line class="gr" x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}"/>
+      ${marks}${xl}
+      <line class="hr" y1="${T}" y2="${T+ih}"/>
+      <rect class="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>
+    </svg></div><div class="tip"></div>`;
+
+  const svg=root.querySelector("svg"), tip=root.querySelector(".tip"),
+        hr=root.querySelector(".hr"), hit=root.querySelector(".hit");
+  const move=ev=>{
+    const box=svg.getBoundingClientRect();
+    const px=(ev.touches?ev.touches[0].clientX:ev.clientX)-box.left;
+    let i=Math.round((px/box.width*W-L)/(iw/Math.max(1,dates.length-1)));
+    i=Math.max(0,Math.min(dates.length-1,i));
+    root.classList.add("on"); hr.setAttribute("x1",x(i)); hr.setAttribute("x2",x(i));
+    const rows=vis.map(s=>({s,v:SMOOTH?s.vals[i]:s.raw[i]})).filter(o=>o.v!==null).sort((a,b)=>b.v-a.v);
+    tip.innerHTML=`<div class="d">${shortDate(dates[i])}${SMOOTH?" · 7-day avg":""}</div>`+
+      rows.map(o=>`<div class="r"><span><i class="dot" style="background:var(${o.s.color});margin-right:6px"></i>${esc(o.s.name)}</span><span>${inr(o.v)}</span></div>`).join("")+
+      (rows.length>1?`<div class="r" style="margin-top:5px;padding-top:5px;border-top:1px solid var(--hair)"><span>Total</span><span>${inr(rows.reduce((a,o)=>a+o.v,0))}</span></div>`:"");
+    const rect=root.getBoundingClientRect();
+    tip.style.left=Math.max(70,Math.min(rect.width-70,(box.left-rect.left)+x(i)/W*box.width))+"px";
+    tip.style.top=(svg.getBoundingClientRect().top-rect.top)+ (T+ih)*0.42 +"px";
+  };
+  hit.addEventListener("mousemove",move);
+  hit.addEventListener("touchmove",e=>{move(e);e.preventDefault();},{passive:false});
+  hit.addEventListener("mouseleave",()=>root.classList.remove("on"));
+  return series;
+}
+
+function plotCard(title, clients, readout){
+  return `<section class="card">
+    <div class="card-h"><h3>${esc(title)}</h3>
+      <span class="note">${SMOOTH?"trailing 7-day average":"raw daily"} · last ${RANGE} days</span></div>
+    <div class="plots" id="plot"></div>
+    <div class="keys" id="keys"></div>
+    <div class="readout">${readout}</div>
+    <details><summary>Show the numbers</summary><div class="scroll" id="ptable"></div></details>
+  </section>`;
+}
+function wirePlot(clients){
+  const root=document.getElementById("plot"); if(!root) return;
+  const series=drawPlot(root,clients);
+  const keys=document.getElementById("keys");
+  keys.innerHTML = clients.length<2 ? "" :
+    series.map(s=>`<button data-n="${esc(s.name)}" aria-pressed="${!s.hidden}"><i class="dot" style="background:var(${s.color})"></i>${esc(s.name)}</button>`).join("");
+  keys.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const n=b.dataset.n; hidden.has(n)?hidden.delete(n):hidden.add(n);
+    if(hidden.size===clients.length) hidden.delete(n);
+    render();
+  });
+  const dates=[]; for(let i=RANGE-1;i>=0;i--) dates.push(iso(new Date(END-i*dayMs)));
+  document.getElementById("ptable").innerHTML=
+    `<table><thead><tr><th>Date</th>${clients.map(c=>`<th>${esc(c.name)}</th>`).join("")}${clients.length>1?"<th>Total</th>":""}</tr></thead><tbody>`+
+    dates.slice().reverse().map(d=>{
+      const vs=clients.map(c=>{const r=c.daily.find(z=>z[0]===d); return r?r[SPEND]:null;});
+      return `<tr><td>${shortDate(d)}</td>${vs.map(v=>`<td class="num">${v===null?"—":inr(v)}</td>`).join("")}${clients.length>1?`<td class="num">${inr(vs.reduce((a,v)=>a+(v||0),0))}</td>`:""}</tr>`;
+    }).join("")+`</tbody></table>`;
+}
+
+/* ---------- deltas ---------- */
+function delta(now,before,lowerBetter){
+  if(now==null||before==null||!before) return "";
+  const r=now/before-1;
+  if(Math.abs(r)<0.03) return `<span class="flat">flat</span>`;
+  const t=`${r>0?"+":""}${Math.round(r*100)}%`;
+  if(lowerBetter===null) return `<span class="flat">${t}</span>`;   // spend is a decision, not a verdict
+  return `<span class="${(lowerBetter?r>0:r<0)?"up":"down"}">${t}</span>`;
+}
+
+/* ---------- band ---------- */
+function bandAll(){
+  const dir=AGG7.prev?(AGG7.spend/AGG7.prev-1):0, u=urgent().length;
+  document.getElementById("band").innerHTML=`
+    <div class="band-top">
+      <div class="invoice"><div class="k">Spend · last 7 days</div>
+        <div class="v">${inr(AGG7.spend)}<small>across ${D.clients.length} accounts</small></div></div>
+      <div><div class="k">Versus prior week</div>
+        <div class="v">${AGG7.prev?`${dir>=0?"+":""}${Math.round(dir*100)}%`:"—"}<small>${AGG7.prev?inr(AGG7.prev)+"/wk before":""}</small></div></div>
+      <div><div class="k">Needs attention</div>
+        <div class="v">${u}<small>${u?"critical or serious":"all clear"}</small></div></div>
+    </div>
+    <div class="band-btm">
+      <div><div class="k">Impressions</div><div class="v">${compact(AGG7.imp)}</div></div>
+      <div><div class="k">Prepaid balance left</div><div class="v">${inr(D.clients.reduce((a,c)=>a+((c.balance||{}).available||0),0))}</div></div>
+      <div><div class="k">Blended CPM</div><div class="v">${AGG7.imp?inr2(AGG7.spend/AGG7.imp*1000):"—"}</div></div>
+      <div><div class="k">Live campaigns</div><div class="v">${D.clients.reduce((a,c)=>a+c.campaigns.filter(x=>x.status==="ACTIVE").length,0)}</div></div>
+    </div>`;
+}
+function balInfo(c){
+  const b=c.balance||{}; const av=b.available;
+  const perDay=c.w7.spend/7;
+  const days=(av!=null&&perDay>0)?av/perDay:null;
+  return {av, days, perDay, prepaid:b.prepaid};
+}
+function balCell(c){
+  const i=balInfo(c);
+  if(i.av==null) return `<span class="flat">—</span>`;
+  const cls=i.days!=null&&i.days<1?"bad":i.days!=null&&i.days<TH.balance_low_days?"iss":"live";
+  return `${inr(i.av)} <span class="pill ${cls}">${i.days==null?"no spend":i.days<1?"under 1 day":Math.floor(i.days)+"d left"}</span>`;
+}
+function bandClient(c){
+  const p=c.prim, c7=cpr(p.d7), c30=cpr(p.d30);
+  document.getElementById("band").innerHTML=`
+    <div class="band-top">
+      <div class="invoice"><div class="k">${esc(c.name)} · spend · last 7 days</div>
+        <div class="v">${inr(c.w7.spend)}<small>${Math.round(c.w7.spend/AGG7.spend*100)}% of the agency week</small></div></div>
+      <div><div class="k">${esc(p.label)}</div>
+        <div class="v">${num(p.d7.results)}<small>${num(p.d30.results)} over 30 days</small></div></div>
+      <div><div class="k">Cost each</div>
+        <div class="v">${c7?inr2(c7):"—"}<small>${c30?"vs "+inr2(c30)+" 30d":""}</small></div></div>
+    </div>
+    <div class="band-btm">
+      <div><div class="k">CPM</div><div class="v">${c.w7.cpm?inr2(c.w7.cpm):"—"} <small>${delta(c.w7.cpm,c.wPrev.cpm,true)}</small></div></div>
+      <div><div class="k">CTR</div><div class="v">${c.w7.ctr?pct(c.w7.ctr):"—"} <small>${delta(c.w7.ctr,c.wPrev.ctr,false)}</small></div></div>
+      <div><div class="k">Balance left</div><div class="v">${(()=>{const i=balInfo(c);return i.av==null?"—":inr(i.av)+`<small>${i.days==null?"no recent spend":i.days<1?"under 1 day at "+inr(i.perDay)+"/day":"≈ "+Math.floor(i.days)+" days at "+inr(i.perDay)+"/day"}</small>`})()}</div></div>
+      <div><div class="k">Live campaigns</div><div class="v">${c.campaigns.filter(x=>x.status==="ACTIVE").length}<small>of ${c.campaigns.length}</small></div></div>
+    </div>`;
+}
+
+/* ---------- readouts ---------- */
+function readoutAll(){
+  const top=D.clients.slice().sort((a,b)=>b.w7.spend-a.w7.spend)[0];
+  const dir=AGG7.prev?(AGG7.spend/AGG7.prev-1):0;
+  const movers=D.clients.filter(c=>c.span>=14 && c.wPrev.spend>0)
+      .map(c=>({c,r:(c.w7.spend/7)/(c.wPrev.spend/21)-1}))
+      .sort((a,b)=>Math.abs(b.r)-Math.abs(a.r)).slice(0,2);
+  return `<b>${inr(AGG7.spend)}</b> went out across ${D.clients.length} accounts this week, ` +
+    (AGG7.prev? `<b class="mo">${dir>=0?"+":""}${Math.round(dir*100)}%</b> against the prior weekly average. ` : ". ") +
+    `<b>${esc(top.name)}</b> carries <span class="mo">${Math.round(top.w7.spend/AGG7.spend*100)}%</span> of it. ` +
+    (movers.length? "The biggest movers are " + movers.map(m=>
+       `<b>${esc(m.c.name)}</b> <span class="mo">${m.r>0?"+":""}${Math.round(m.r*100)}%</span>`).join(" and ") + " on daily spend." : "");
+}
+function readoutClient(c){
+  const p=c.prim, c7=cpr(p.d7), c30=cpr(p.d30);
+  if (c.span<14) return `Only <b class="mo">${c.span}</b> day${c.span===1?"":"s"} of history in this account, so trend comparisons are held back until there is a fortnight to work with. So far: <b>${inr(c.w7.spend)}</b> spent for <b>${num(p.d7.results)}</b> ${low(p.label)}${c7?` at <span class="mo">${inr2(c7)}</span> each`:""}.`;
+  const r=(c.w7.spend/7)/(c.wPrev.spend/21)-1;
+  let s = `Spending <b>${inr(c.w7.spend/7)}</b> a day this week` +
+    (c.wPrev.spend? `, <span class="mo">${r>0?"+":""}${Math.round(r*100)}%</span> against the previous three weeks` : "") + ". ";
+  if (c7 && c30) s += `Cost per ${one(p.label)} is <b class="mo">${inr2(c7)}</b> against <span class="mo">${inr2(c30)}</span> over the month — ` +
+      (c7<c30*0.97?"improving":c7>c30*1.03?"getting worse":"holding steady") + ". ";
+  const u=urgent(c).length;
+  s += u? `<b>${u}</b> item${u===1?"":"s"} above need${u===1?"s":""} a decision.` : `Nothing urgent flagged.`;
+  return s;
+}
+
+/* ---------- sheets ---------- */
+function sheetAll(){
+  document.getElementById("sheet").innerHTML =
+    findingsCard(FIND) +
+    plotCard("Daily spend by client", D.clients, readoutAll()) +
+    `<section class="card">
+      <div class="card-h"><h3>Cost per result</h3><span class="note">this week against the 30-day average</span></div>
+      <div class="plots" id="cpr"></div>
+      <div class="keys" id="cprKeys"></div>
+      <div class="foot">Each client's main result type. Bars are comparable within a client, not across them — the five accounts optimise for different things.</div>
+    </section>` +
+    `<section class="card">
+      <div class="card-h"><h3>Where each client stands</h3><span class="note">last 7 days · click a row</span></div>
+      <div class="scroll tight"><table><thead><tr>
+        <th>Client</th><th>Balance left</th><th>Spend</th><th>Main result</th><th>Count</th><th>Cost each</th><th>CPM</th><th>Flags</th>
+      </tr></thead><tbody>${D.clients.map(c=>{
+        const c7=cpr(c.prim.d7),c30=cpr(c.prim.d30),u=urgent(c).length,w=findFor(c).length-u;
+        return `<tr class="go" data-go="${c.id}">
+          <td><i class="dot" style="background:var(${c.color});margin-right:8px"></i><b>${esc(c.name)}</b></td>
+          <td class="num">${balCell(c)}</td>
+          <td class="num">${inr(c.w7.spend)}</td>
+          <td>${esc(c.prim.label)}</td>
+          <td class="num">${num(c.prim.d7.results)}</td>
+          <td class="num">${c7?inr2(c7):"—"} ${delta(c7,c30,true)}</td>
+          <td class="num">${c.w7.cpm?inr2(c.w7.cpm):"—"}</td>
+          <td>${u?`<span class="pill bad">${u} urgent</span> `:""}${w?`<span class="pill iss">+${w}</span>`:(u?"":`<span class="pill live">clear</span>`)}</td>
+        </tr>`;}).join("")}</tbody></table></div>
+    </section>`;
+  wirePlot(D.clients); drawCpr();
+  document.querySelectorAll("tr[data-go]").forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
+}
+
+function drawCpr(){
+  const rows=D.clients.map(c=>({name:c.name,color:c.color,label:c.prim.label,
+    v7:cpr(c.prim.d7),v30:cpr(c.prim.d30),n7:c.prim.d7.results}))
+    .filter(r=>r.v7!==null||r.v30!==null);
+  const host=document.getElementById("cpr");
+  if(!rows.length){host.innerHTML=`<div class="state">No conversions recorded in the window.</div>`;return;}
+  const max=Math.max(...rows.flatMap(r=>[r.v7||0,r.v30||0]));
+  const W=1000,L=4,rowH=60,H=rows.length*rowH+18,labelW=250,barW=W-labelW-L-96;
+  const sc=v=>(v/niceMax(max))*barW;
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cost per result, 7 days versus 30 days">`+
+    rows.map((r,i)=>{const t=12+i*rowH, worse=r.v7&&r.v30&&r.v7>r.v30*1.03;
+      return `<g>
+        <text x="${L}" y="${t+12}" font-size="14" font-weight="600" fill="var(--ink)" font-family="IBM Plex Sans,sans-serif">${esc(r.name)}</text>
+        <text class="tk" x="${L}" y="${t+28}">${esc(r.label)}</text>
+        <text class="tk" x="${L}" y="${t+43}">${r.n7} this week</text>
+        ${r.v30!==null?`<rect x="${labelW}" y="${t}" width="${Math.max(2,sc(r.v30))}" height="12" rx="4" fill="var(--rule)"/>
+          <text class="tk" x="${labelW+Math.max(2,sc(r.v30))+8}" y="${t+10}">${inr2(r.v30)}</text>`:""}
+        ${r.v7!==null?`<rect x="${labelW}" y="${t+17}" width="${Math.max(2,sc(r.v7))}" height="12" rx="4" fill="${worse?"var(--crit)":"var("+r.color+")"}"/>
+          <text x="${labelW+Math.max(2,sc(r.v7))+8}" y="${t+27}" font-size="12" font-weight="600" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${inr2(r.v7)}</text>`:""}
+      </g>`;}).join("")+`</svg>`;
+  /* The "at or below" bar takes each client's own colour, so the key shows all of
+     them rather than implying one. */
+  const swatches = rows.map(r=>`<i class="dot" style="background:var(${r.color})"></i>`).join("");
+  document.getElementById("cprKeys").innerHTML=
+    `<span style="display:flex;align-items:center;gap:6px"><i class="dot" style="background:var(--rule)"></i>30-day average</span>
+     <span style="display:flex;align-items:center;gap:3px">${swatches}<span style="margin-left:3px">this week, at or below it</span></span>
+     <span style="display:flex;align-items:center;gap:6px"><i class="dot" style="background:var(--crit)"></i>this week, above it</span>`;
+}
+
+function sheetClient(c){
+  const camps=c.campaigns.filter(x=>x.d30.spend>0||x.status==="ACTIVE");
+  document.getElementById("sheet").innerHTML =
+    findingsCard(findFor(c),{showClient:false}) +
+    funnelCard(c) +
+    plotCard("Daily spend", [c], readoutClient(c)) +
+    resultsCard(c) +
+    `<section class="card">
+      <div class="card-h"><h3>Campaigns</h3>
+        <span class="note">${camps.length} with spend in the last 30 days or set live · biggest first</span></div>
+      <div class="scroll"><table><thead><tr>
+        <th>Campaign</th><th>Spend 7d</th><th>Results 7d</th><th>Cost each 7d</th><th>Cost each 30d</th><th>Spend 30d</th>
+      </tr></thead><tbody>${camps.map(x=>{
+        const a=cpr(x.d7),b=cpr(x.d30);
+        return `<tr class="${x.status==="ACTIVE"?"":"dead"}">
+          <td>${esc(x.name)} <span class="pill ${x.status==="ACTIVE"?"live":"off"}">${esc(x.status)}</span>
+              <span class="sub">${esc(x.result_label)}</span></td>
+          <td class="num">${x.d7.spend?inr(x.d7.spend):"—"}</td>
+          <td class="num">${x.d7.results||"—"}</td>
+          <td class="num">${a?inr2(a):"—"} ${a&&b?delta(a,b,true):""}</td>
+          <td class="num">${b?inr2(b):"—"}</td>
+          <td class="num">${x.d30.spend?inr(x.d30.spend):"—"}</td></tr>`;}).join("")}
+      </tbody></table></div>
+      <div class="foot">${esc(c.note||"")}${c.note?" · ":""}account ${esc(c.account_id)}</div>
+    </section>`;
+  wirePlot([c]); wireResultPlots();
+}
+
+
+/* ---------- daily results & funnel ---------- */
+const stagesOf = c => (c.funnel && c.funnel.stages) || [];
+const primaryStage = c => stagesOf(c).find(s=>s.primary) || stagesOf(c)[stagesOf(c).length-1];
+
+/* Sum a funnel stage over the window ending `toAgo` days before THROUGH. */
+function funnelSum(c, key, fromAgo, toAgo){
+  const from=iso(new Date(END-fromAgo*dayMs)), to=iso(new Date(END-toAgo*dayMs));
+  let n=0;
+  for (const [d,v] of Object.entries(c.daily_funnel||{}))
+    if (d>=from && d<=to) n += (v[key]||0);
+  return n;
+}
+const funnelDates = c => Object.keys(c.daily_funnel||{}).sort();
+
+/* One line panel. Values may contain nulls (no data that day). */
+function linePanel(dates, vals, {color, fmt, dots}){
+  const W=1000,H=150,L=56,R=12,T=10,B=22,iw=W-L-R,ih=H-T-B;
+  const present=vals.filter(v=>v!==null&&v!==undefined);
+  const nice=niceMax(Math.max(1,...present));
+  const x=i=>L+(dates.length<2?iw/2:i*iw/(dates.length-1)), y=v=>T+ih-(v/nice)*ih;
+  let g="";
+  for(let i=0;i<=2;i++){const v=nice*i/2,yy=y(v);
+    g+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/>`+
+       `<text class="tk" x="${L-8}" y="${yy+3.5}" text-anchor="end">${fmt(v)}</text>`;}
+  let d="",pen=false,first=null,last=null;
+  vals.forEach((v,i)=>{ if(v===null||v===undefined){pen=false;return;}
+    if(first===null)first=i; last=i;
+    d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)+" "; pen=true;});
+  const area = d ? `<path class="ar" fill="var(${color})" d="${d}L${x(last).toFixed(1)} ${T+ih}L${x(first).toFixed(1)} ${T+ih}Z"/>` : "";
+  const pts = dots ? vals.map((v,i)=>v===null||v===undefined?"":
+      `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="var(${color})" stroke="var(--surface)" stroke-width="2"/>`).join("") : "";
+  const step=Math.max(1,Math.round(dates.length/6));
+  const xl=dates.map((dt,i)=>(i%step===0||i===dates.length-1)
+    ?`<text class="tk" x="${x(i)}" y="${H-6}" text-anchor="middle">${shortDate(dt)}</text>`:"").join("");
+  return `<div class="frame"><svg viewBox="0 0 ${W} ${H}">
+      ${g}<line class="gr" x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}"/>
+      ${area}${d?`<path class="ln" stroke="var(${color})" d="${d}"/>`:""}${pts}${xl}
+      <line class="hr" y1="${T}" y2="${T+ih}"/>
+      <rect class="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" data-x0="${L}" data-iw="${iw}" data-w="${W}"/>
+    </svg></div>`;
+}
+
+function resultsCard(c){
+  const st = primaryStage(c);
+  const dates = funnelDates(c);
+  if (dates.length < 2) return "";
+  const df = c.daily_funnel;
+  const res  = dates.map(d=>df[d][st.key] ?? 0);
+  const rsp  = dates.map(d=>df[d].rspend ?? 0);
+  /* Conversions attribute back to the click, so a single day's cost per result is
+     noisy. A trailing 7-day figure is the honest one to read. */
+  const cost = dates.map((_,i)=>{
+    const a=Math.max(0,i-6);
+    const r=res.slice(a,i+1).reduce((x,y)=>x+y,0), s=rsp.slice(a,i+1).reduce((x,y)=>x+y,0);
+    return r? s/r : null;
+  });
+  const dots = dates.length<=14;
+  const tot = res.reduce((a,b)=>a+b,0), sp = rsp.reduce((a,b)=>a+b,0);
+  /* On some accounts every campaign feeds the headline result, on others only a
+     subset does — say which, rather than asserting one and being wrong elsewhere. */
+  const acctSpend = between(c.daily, dates.length-1, 0).reduce((a,r)=>a+r[SPEND],0);
+  const scope = sp >= acctSpend*0.98
+    ? `Counts cover the whole account`
+    : `Counts and spend cover the campaigns optimising for ${esc(low(st.label))}`;
+  return `<section class="card">
+    <div class="card-h"><h3>${esc(st.label)} per day</h3>
+      <span class="note">${dates.length} days · ${num(tot)} in total</span></div>
+    <div class="plots" id="rplots">
+      <div class="panel">
+        <div class="cap"><b>${esc(st.label)}</b><span class="hint">peak ${num(Math.max(...res))}/day</span></div>
+        ${linePanel(dates,res,{color:c.color,fmt:v=>num(v),dots})}
+      </div>
+      <div class="panel">
+        <div class="cap"><b>Cost per ${esc(one(st.label))}</b><span class="hint">trailing 7 days</span></div>
+        ${linePanel(dates,cost,{color:c.color,fmt:v=>v>=1000?"₹"+(v/1000).toFixed(1)+"k":inr(v),dots})}
+      </div>
+    </div>
+    <div class="foot">${scope}${sp&&tot?` — ${inr(sp)} over the window, ${inr2(sp/tot)} each`:""}. Cost per result is a trailing 7-day figure because conversions attribute back to the day of the click, which makes any single day misleading.</div>
+  </section>`;
+}
+
+function funnelCard(c){
+  const stages = stagesOf(c);
+  if (!stages.length) return "";
+  const days = funnelDates(c).length;
+  const win = days>=7 ? 6 : days-1;
+  const cells = stages.map((s,i)=>{
+    const n7  = funnelSum(c,s.key,win,0), n30 = funnelSum(c,s.key,29,0);
+    const linked = i>0 && s.chain && (stages[i-1].chain || i===1);
+    const prev = linked ? funnelSum(c,stages[i-1].key,win,0) : null;
+    const conv = (prev!==null && prev>0) ? n7/prev*100 : null;
+    const cost = s.primary ? (()=>{const sp=funnelSum(c,"rspend",win,0); return n7? sp/n7 : null;})() : null;
+    return `<div class="${n7===0?"zero":""}">
+      <div class="k">${esc(s.label)}</div>
+      <div class="v">${num(n7)}</div>
+      <div class="cv">${n30!==n7?`${num(n30)} in 30d`:"&nbsp;"}</div>
+      <div class="cv">${conv!==null?`<b>${conv.toFixed(conv<10?1:0)}%</b> of ${esc(low(stages[i-1].label))}`
+                        :(cost!==null?`<b>${inr2(cost)}</b> each`:"&nbsp;")}</div>
+      ${conv!==null && cost!==null?`<div class="cv"><b>${inr2(cost)}</b> each</div>`:""}
+      ${s.note?`<div class="cv" style="margin-top:auto;padding-top:6px">${esc(s.note)}</div>`:""}
+    </div>`;
+  }).join("");
+  const broken = stages.filter(s=>!s.primary && funnelSum(c,s.key,29,0)===0).map(s=>s.label);
+  return `<section class="card">
+    <div class="card-h"><h3>Funnel</h3>
+      <span class="note">last ${win+1} days${days<7?` · only ${days} days of data`:""}</span></div>
+    <div class="fstrip">${cells}</div>
+    ${broken.length?`<div class="foot">Nothing recorded for <b>${broken.map(esc).join("</b>, <b>")}</b> in the last 30 days — either the ads genuinely produce none, or the pixel event is not firing. Worth confirming before reading the drop-off as real.</div>`
+      :`<div class="foot">A percentage is shown only between stages that genuinely follow one another; side paths are counted alongside rather than chained.</div>`}
+  </section>`;
+}
+
+/* Link the crosshair across both result panels. */
+function wireResultPlots(){
+  const root=document.getElementById("rplots"); if(!root) return;
+  root.querySelectorAll(".hit").forEach(hit=>{
+    hit.addEventListener("mousemove",()=>root.classList.add("on"));
+    hit.addEventListener("mouseleave",()=>root.classList.remove("on"));
+  });
+}
+
+/* ---------- rail ---------- */
+function renderRail(active){
+  const maxSpend=Math.max(...D.clients.map(c=>c.w7.spend),1);
+  const rail=document.getElementById("rail");
+  const u0=urgent().length;
+  rail.innerHTML=`<div class="rail-h">Clients</div>` +
+    `<button class="tab" data-id="overview" aria-pressed="${active==="overview"}">
+       <span class="t">All clients</span>
+       <span class="s">${inr(AGG7.spend)} · ${u0?`<span class="flag">${u0} urgent</span>`:`<span class="ok">clear</span>`}</span>
+       <span class="bar"><i style="width:100%"></i></span>
+     </button>` +
+    D.clients.map(c=>{
+      const u=urgent(c).length, w=findFor(c).length-u;
+      return `<button class="tab" data-id="${c.id}" aria-pressed="${active===c.id}">
+        <span class="t"><i class="dot" style="background:var(${c.color});margin-right:7px"></i>${esc(c.name)}</span>
+        <span class="s">${inr(c.w7.spend)} · ${u?`<span class="flag">${u} urgent</span>`:(w?`${w} to note`:`<span class="ok">clear</span>`)}</span>
+        <span class="bar"><i style="width:${Math.max(3,c.w7.spend/maxSpend*100)}%;background:var(${c.color})"></i></span>
+      </button>`;}).join("");
+  rail.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.id));
+  const cur=rail.querySelector('.tab[aria-pressed="true"]');
+  if(cur) cur.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+
+/* ---------- chrome & routing ---------- */
+function renderRanges(){
+  document.getElementById("ranges").innerHTML =
+    [14,30,90].map(d=>`<button data-d="${d}" aria-pressed="${d===RANGE}">${d}d</button>`).join("") +
+    `<button data-s="1" aria-pressed="${SMOOTH}">7-day avg</button>`;
+  document.querySelectorAll("#ranges button").forEach(b=>b.onclick=()=>{
+    if(b.dataset.s) SMOOTH=!SMOOTH; else RANGE=+b.dataset.d;
+    render();
+  });
+}
+function go(id){ location.hash=id; }
+function render(){
+  const id=(location.hash||"#overview").slice(1);
+  const c=D.clients.find(x=>x.id===id);
+  renderRanges();
+  renderRail(c?c.id:"overview");
+  c ? (bandClient(c), sheetClient(c)) : (bandAll(), sheetAll());
+}
+window.addEventListener("hashchange",()=>{render(); window.scrollTo({top:0});});
+
+const ageDays = Math.round((Date.now()-parse(THROUGH))/dayMs);
+document.getElementById("eyebrow").textContent =
+  `Agency · Meta Ads · ${D.clients.map(c=>c.name).join(" · ")}`;
+document.getElementById("stamp").innerHTML =
+  `Through ${shortDate(THROUGH)} · pulled ${new Date(D.generated_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}`;
+if (ageDays>2) document.getElementById("sd").classList.add("stale");
+document.getElementById("footL").innerHTML =
+  `Run <code>python3 refresh.py</code> in this folder to pull the latest numbers, then reload. Figures are frozen at the snapshot above — nothing on this page calls the network.`;
+document.getElementById("footR").innerHTML =
+  `Reach is summed per day, so frequency is approximate. All figures INR as billed.`;
+
+render();
+})();
+</script>
+</body>
+</html>
